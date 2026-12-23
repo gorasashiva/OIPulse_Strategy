@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Option-buying strategy backtester</title>
+<meta name="claude:search" content="A portable backtester and rulebook for an intraday index option-buying strategy on Bank Nifty and Nifty, built from a trading mentorship's studies. Load a saved Dhan data file to replay six ideas (Straddle VWAP, 5 Dots, Confluence, chart signals, Open = High) with lots, charges and idea toggles, or download the dependency-free Node command-line backtester. Styled as a cobalt engineering datasheet with result bars and a trade log.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0d14,#e8ebf5);--mute:light-dark(#4a5068,#a2a9c2);--zone:light-dark(#eef2ff,#121933);--line:light-dark(#d5dbef,#252e52);--co:#1240e0;--co2:light-dark(#1240e0,#7f9bff);--loss:light-dark(#c2410c,#ff8a4c);--on:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,4.4vw,48px)}h2{font-size:clamp(24px,3vw,32px);margin-bottom:14px}h3{font-size:19px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:70ch}a{color:var(--co2)}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font:14px/1.5 ui-monospace,Consolas,monospace}
+html{scroll-padding-top:72px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--co);color:var(--on);padding:28px 0 24px}
+header p{color:#dfe6ff;margin:10px 0 0}
+.hrow{display:flex;flex-wrap:wrap;gap:18px;align-items:end;justify-content:space-between}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+button,.file{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1.5px solid currentColor;background:transparent;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button.solid{background:var(--on);color:var(--co);border-color:var(--on)}
+main button.solid{background:var(--co);color:#fff;border-color:var(--co)}
+button:focus-visible,input:focus-visible,select:focus-visible,.file:focus-within{outline:3px solid #ffd400;outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:22px;white-space:nowrap;padding:12px 0}
+nav a{flex:none;text-decoration:none;color:var(--ink);font-weight:500}
+nav a:hover{color:var(--co2)}
+@media(max-width:900px){nav{position:static}}
+section{padding:36px 0;border-bottom:1px solid var(--line)}
+.zone{background:var(--zone)}
+.tool{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px}
+@media(max-width:860px){.tool{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:16px}
+.panel h3{font-size:16px}
+label{display:flex;align-items:center;gap:10px;min-height:36px}
+input[type=number],select{font:16px Inter,sans-serif;width:100%;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--co)}
+.f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.f2 span,.lbl{font-size:13px;color:var(--mute);display:block;margin:10px 0 4px}
+.status{font-size:14px;color:var(--mute);margin:10px 0 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.kpi b{display:block;font:600 clamp(22px,3vw,30px)/1.15 "Space Grotesk",sans-serif}
+.kpi span{font-size:13px;color:var(--mute)}
+.bars{display:grid;gap:6px;margin:6px 0 20px}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 7.5em;gap:10px;align-items:center;font-size:14px}
+.track{position:relative;height:18px}
+.track::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--mute);opacity:.5}
+.fill{position:absolute;top:0;height:18px;border-radius:4px}
+.pos{background:var(--co2);left:50%}.neg{background:var(--loss);right:50%}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr) 6.5em}.track{grid-column:1/-1;grid-row:2}}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px}
+#out td:nth-child(1),#out td:nth-child(4){white-space:nowrap}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:var(--co2);font-weight:600}.dn{color:var(--loss);font-weight:600}
+.empty{padding:40px 20px;text-align:center;border:1.5px dashed var(--line);border-radius:8px;color:var(--mute)}
+.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.card{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--bg)}
+.card dl{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:4px 10px;margin:10px 0 0;font-size:15px}
+.card dt{color:var(--mute);font-size:13px;padding-top:2px}
+.card dd{margin:0}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:14px}
+.steps li{counter-increment:s;padding-left:44px;position:relative}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--co);color:#fff;display:grid;place-items:center;font:600 15px "Space Grotesk"}
+pre{background:var(--zone);border:1px solid var(--line);border-radius:6px;padding:12px;margin:8px 0 0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}
+ul{margin:0 0 12px;padding-left:20px}li{margin:3px 0}
+.note{font-size:14px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="wrap hrow">
+    <div>
+      <h1>Option-buying strategy backtester</h1>
+      <p>Six intraday option-buying ideas from the mentoring program, on Bank Nifty and Nifty. Replay them here on a saved data file, or take the backtester to any machine with Node and a Dhan token.</p>
+    </div>
+    <div class="btns">
+      <button class="solid" id="dlCli" type="button">Download backtester (.mjs)</button>
+      <button id="copyCli" type="button">Copy backtester code</button>
+    </div>
+  </div>
+</header>
+<nav><div class="wrap scroll"><a href="#replay">Replay</a><a href="#run">Run on another machine</a><a href="#ideas">The six ideas</a><a href="#rules">Session and risk rules</a><a href="#indicators">Indicators</a><a href="#limits">Limits and findings</a></div></nav>
+
+<main>
+<section id="replay" class="zone">
+  <div class="wrap tool">
+    <div class="panel">
+      <h3>Data</h3>
+      <div class="btns">
+        <label class="file">Open data file<input id="file" type="file" accept=".json,application/json" hidden></label>
+        <button id="sample" type="button">Load 17–18 Dec</button>
+      </div>
+      <p class="status" id="status">The 17–18 Dec sample is real Dhan data for Bank Nifty and Nifty. Make your own file with the backtester's <code>--save</code> option.</p>
+
+      <h3 style="margin-top:18px">Ideas</h3>
+      <div id="ideaBoxes"></div>
+
+      <h3 style="margin-top:14px">Sizing and charges</h3>
+      <div class="f2">
+        <div><span>Lots per trade</span><input id="lots" type="number" min="1" step="1" value="1"></div>
+        <div><span>Brokerage ₹/order</span><input id="brk" type="number" min="0" step="1" value="20"></div>
+      </div>
+      <label><input id="costs" type="checkbox" checked> Deduct STT, exchange, stamp and GST</label>
+
+      <h3 style="margin-top:14px">Chart-signal volume bar</h3>
+      <div class="f2">
+        <div><span>Bank Nifty vol ≥</span><input id="bnVol" type="number" min="1" step="1000" value="50000"></div>
+        <div><span>Bank Nifty gap pts</span><input id="bnGap" type="number" min="1" step="1" value="12"></div>
+        <div><span>Nifty vol ≥</span><input id="nfVol" type="number" min="1" step="1000" value="125000"></div>
+        <div><span>Nifty gap pts</span><input id="nfGap" type="number" min="1" step="1" value="5"></div>
+      </div>
+      <p class="note" style="margin-top:8px">Course values shown. Measured on 3-minute futures bars.</p>
+    </div>
+
+    <div id="out">
+      <div class="empty" id="empty">Load the 17–18 Dec sample or open a data file to see trades, P&amp;L and capital here.</div>
+    </div>
+  </div>
+</section>
+
+<section id="run">
+  <div class="wrap">
+    <h2>Run it on another machine</h2>
+    <div class="cols">
+      <ol class="steps">
+        <li><b>Install Node.js 18 or newer.</b> Nothing else; the backtester has no packages.</li>
+        <li><b>Download the backtester</b> with the button at the top, into an empty folder.</li>
+        <li><b>Put your Dhan credentials in a <code>.env</code> file</b> in that folder (it needs the Data API plan):
+          <pre><code>DHAN_CLIENT_ID=your client id
+DHAN_ACCESS_TOKEN=your access token</code></pre>
+          The token is read on your machine and sent only to api.dhan.co. It is never printed or saved elsewhere.</li>
+        <li><b>Run a backtest:</b>
+          <pre><code>node dhan-option-backtest.mjs --day 2026-12-17,2026-12-18 --save data.json --csv trades.csv</code></pre>
+          It prints every trade, a per-day summary with charges and peak capital, and P&amp;L by idea. <code>--save</code> keeps the downloaded candles so you can re-run offline or open them on this page.</li>
+      </ol>
+      <div>
+        <h3>All options</h3>
+        <pre><code>--day 2026-12-17[,…]      session(s); default the latest
+--from YYYY-MM-DD --to …  every weekday in a range
+--und BANKNIFTY,NIFTY     also FINNIFTY
+--expiry YYYY-MM-DD       option expiry to trade
+--env path/to/.env        credentials file
+--data data.json          offline re-run, no token
+--save data.json          keep the downloaded data
+--ideas straddle,fiveDots,confluence,chart,chartCal,openHigh
+--volTh 50000 --gapMinPts 12
+--lots 1  --brokerage 20  --no-costs
+--json out.json  --csv trades.csv</code></pre>
+        <p class="note" style="margin-top:10px">The first run downloads Dhan's instrument master (about 30 MB) to <code>.dhan-cache/</code> to find the futures contract. Calls are rate-limited to Dhan's data limit and retried if Dhan throttles them.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="ideas" class="zone">
+  <div class="wrap">
+    <h2>The six ideas</h2>
+    <p>Every idea buys one ATM option (call for bullish, put for bearish) at the next 1-minute candle's open after the signal, and squares off by 15:20. ATM is the index spot rounded to the most common strike spacing (100 for Bank Nifty, 50 for Nifty). Expiry is the nearest live one.</p>
+    <div class="ideas" id="ideaCards"></div>
+  </div>
+</section>
+
+<section id="rules">
+  <div class="wrap cols">
+    <div>
+      <h2>Session and risk rules</h2>
+      <ul>
+        <li><b>Timeframes:</b> futures signals on 3-minute bars resampled from 1-minute data; straddle on 5-minute option bars; option entries and exits on 1-minute candles.</li>
+        <li><b>Entry window:</b> straddle and 5 Dots from 09:30 to 14:30; Open = High triggers from 09:30 to 12:30; chart signals any time before 15:20.</li>
+        <li><b>Exit:</b> each idea's own rule (below), else square off at 15:20.</li>
+        <li><b>One position per idea</b> at a time for Straddle, 5 Dots and Confluence; a new 5 Dots signal needs a fresh alignment (the previous bar was not aligned).</li>
+        <li><b>Size:</b> 1 lot (Bank Nifty 30, Nifty 65) unless you change it.</li>
+      </ul>
+      <h3 style="margin-top:18px">Added only in the live paper trader</h3>
+      <ul>
+        <li>Checks every 20 seconds and takes a signal only if it is at most 4 minutes old; no new entries after 15:10.</li>
+        <li>Exits on live ticks: futures stop and target for chart signals, premium stop and target for Open = High; the others close on the engine's rule.</li>
+        <li>A signal that disappears from 3 consecutive checks is closed ("Signal withdrawn").</li>
+        <li>Daily loss stop: no new entries after −₹10,000 on the day.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Course settings</h2>
+      <table class="stack">
+        <thead><tr><th>Setting</th><th>Value</th></tr></thead>
+        <tbody id="settingsTable"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="indicators" class="zone">
+  <div class="wrap">
+    <h2>Indicators: the five dots</h2>
+    <p>The course calls the four price indicators "soldiers" and RSI the "territory". All are computed on 3-minute futures bars.</p>
+    <div class="ideas">
+      <div class="card"><h3>VWAP · the rook</h3><p>Volume-weighted average price, reset each session. The final door: price on the wrong side of VWAP cancels a trade.</p></div>
+      <div class="card"><h3>Supertrend 10, 2 · the knight</h3><p>ATR 10 with factor 2. Its direction defines the trend for gap trades, and its line is the gap-trade stop.</p></div>
+      <div class="card"><h3>VWMA 20 · the pawn</h3><p>20-bar volume-weighted moving average. With Supertrend it forms the Golden Crossover through VWAP.</p></div>
+      <div class="card"><h3>Parabolic SAR · the bishop</h3><p>Start 0.02, step 0.02, max 0.2. Usually the first soldier to flip.</p></div>
+      <div class="card"><h3>RSI 14 · territory</h3><p>Longs need RSI 50–75, shorts 25–40 (2 Candle and Golden Crossover). 5 Dots needs RSI above 50 for calls and below 50 for puts.</p></div>
+      <div class="card"><h3>OI · the queen</h3><p>Futures price change against OI change. Longs need long build-up or short covering; shorts need short build-up or long unwinding.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="limits">
+  <div class="wrap cols">
+    <div>
+      <h2>Limits of this backtest</h2>
+      <ul>
+        <li><b>Fills are 1-minute candle opens</b>, with no slippage or bid–ask spread. Real fills, especially at 09:15–09:40, are worse.</li>
+        <li><b>Expired contracts can't be fetched.</b> The tool uses the nearest expiry that is still live, so a session from an expired week trades next week's contract (smaller moves) and a past month's futures may be missing. Recent sessions are the reliable ones.</li>
+        <li><b>Charges are approximate:</b> ₹20 per order, STT 0.1% of the sell value, exchange 0.03503%, SEBI ₹10 per crore, stamp 0.003% of the buy value, GST 18% on brokerage and fees.</li>
+        <li><b>Live paper results differ</b> from this replay: tick exits, the 4-minute freshness check and manual exits change trades.</li>
+        <li>This is a study of past data, not advice. Past results don't predict future ones.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>What the first sessions showed</h2>
+      <ul>
+        <li><b>Capital:</b> about ₹1.74 lakh of premium was tied up at the busiest moment on both live paper days (1 lot each). Keep about ₹2 lakh to take every signal.</li>
+        <li><b>Bank Nifty Open = High</b> hit its target in all 6 trades over 17–18 Dec; Nifty's version lost both.</li>
+        <li><b>Giving back profits:</b> on 17 Dec open P&amp;L reached ₹21,600 at 14:29 and ended at ₹7,500. Six bought calls were held to 15:20 with no profit protection.</li>
+        <li><b>Duplicates:</b> 5 Dots and Confluence often buy the same option at the same minute, doubling that position. Turn one off to halve the exposure.</li>
+        <li>Two days is not enough to choose an exit rule. Tight trailing stops and day-level locks cut the 18 Dec trend day from ₹47K to ₹10–17K.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="engine.browser.js"></script>
+<script>
+{
+const E = window.OptionEngine;
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const inr = v => (v < 0 ? '−₹' : '₹') + Math.abs(Math.round(v)).toLocaleString('en-IN');
+const sgn = v => (v > 0 ? '+' : '') + inr(v);
+const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2600); };
+
+// ---- static content from the engine itself, so it always matches the code
+const EXITS = {
+  straddle: ['ATM call and put each against their own 5-minute VWAP. One leg above its VWAP while the other is below.', 'Buy the leg that is above its VWAP, at the next 1-minute open after the 5-minute bar closes.', 'That leg closes a 5-minute bar below its VWAP, or 15:20.'],
+  fiveDots: ['All four soldiers below the futures close (bullish) or above it (bearish) on a 3-minute bar, with RSI above 50 or below 50. Fresh alignments only.', 'Buy the ATM call (bullish) or put (bearish).', 'A futures 3-minute close back across VWAP, or 15:20.'],
+  confluence: ['A fresh 5 Dots alignment, and the latest completed 5-minute straddle bar has that side\'s leg above its VWAP and the other below.', 'Buy the ATM option on the 5 Dots side.', 'A futures 3-minute close back across VWAP, or 15:20.'],
+  chart: ['2 Candle Theory, Golden Crossover or Gap Theory on 3-minute futures. Volume bar from the course: Bank Nifty 50,000, Nifty 125,000.', 'Buy the ATM call for a long signal, put for a short.', 'Futures hit the signal stop (1st candle\'s low/high, VWAP, or Supertrend) or the 1 : 2 target, or 15:20.'],
+  chartCal: ['Same signals, but the volume bar is the 90th percentile of the prior sessions\' 3-minute futures volume.', 'Same as chart signals.', 'Same as chart signals. Off by default: it overlaps the course version.'],
+  openHigh: ['At 09:30, an option within 3 strikes of ATM whose high since 09:15 equals its open, and that has not fallen more than 50% from the previous close.', 'After 09:30 and before 12:30, the first 1-minute close above the prior 3 bars\' high with option RSI above 50. Skipped if the open has been broken first.', 'Target: the morning open − ₹5. Stop: the lowest low of the last 5 bars. Else 15:20.'],
+};
+$('ideaCards').innerHTML = E.IDEAS.map(d => `<div class="card"><h3>${esc(d.name)}</h3><dl><dt>Setup</dt><dd>${esc(EXITS[d.key][0])}</dd><dt>Entry</dt><dd>${esc(EXITS[d.key][1])}</dd><dt>Exit</dt><dd>${esc(EXITS[d.key][2])}</dd></dl></div>`).join('');
+const SET = [
+  ['Supertrend', '10, factor 2'], ['VWMA', '20'], ['Parabolic SAR', '0.02 / 0.02 / 0.2'], ['RSI', '14; long 50–75, short 25–40'],
+  ['Reward : risk', '1 : 2 (chart signals)'], ['Golden Crossover window', '3 bars'],
+  ['Volume bar', 'Bank Nifty ' + E.COURSE.BANKNIFTY.volTh.toLocaleString('en-IN') + ', Nifty ' + E.COURSE.NIFTY.volTh.toLocaleString('en-IN')],
+  ['Gap minimum', 'Bank Nifty ' + E.COURSE.BANKNIFTY.gapMinPts + ' pts, Nifty ' + E.COURSE.NIFTY.gapMinPts + ' pts'],
+  ['Open = High tolerance', '0.1% of the open (min ₹0.05)'], ['Square-off', '15:20'],
+];
+$('settingsTable').innerHTML = SET.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('');
+$('ideaBoxes').innerHTML = E.IDEAS.map(d => `<label><input type="checkbox" id="idea-${d.key}" ${d.key === 'chartCal' ? '' : 'checked'}> ${esc(d.name)}</label>`).join('');
+
+// ---- data + replay
+let data = null, dataName = '', last = null;
+const unpack = a => a.map(([time, open, high, low, close, volume]) => ({ time, open, high, low, close, volume }));
+function setData(file, name) {
+  if (file?.format !== 'dhan-option-backtest/1' || !Array.isArray(file.sessions)) throw new Error('Not a data file from the backtester (--save).');
+  data = file.sessions.map(s => ({ ...s, fut1: unpack(s.fut1), spot1: unpack(s.spot1), optC: Object.fromEntries(Object.entries(s.opts || {}).map(([k, v]) => [k, unpack(v)])) }));
+  dataName = name;
+  run();
+}
+function charges(buy, sell) {
+  if (!$('costs').checked) return 0;
+  const brk = (+$('brk').value || 0) * 2, txn = (buy + sell) * 0.0003503, sebi = (buy + sell) * 1e-6;
+  return Math.round(brk + sell * 0.001 + txn + sebi + buy * 0.00003 + (brk + txn + sebi) * 0.18);
+}
+let runId = 0;
+async function run() {
+  if (!data) return;
+  const me = ++runId, lots = Math.max(1, Math.round(+$('lots').value || 1));
+  const on = new Set(E.IDEAS.filter(d => $('idea-' + d.key).checked).map(d => d.key));
+  const set = { BANKNIFTY: { volTh: +$('bnVol').value || undefined, gapMinPts: +$('bnGap').value || undefined }, NIFTY: { volTh: +$('nfVol').value || undefined, gapMinPts: +$('nfGap').value || undefined } };
+  const rows = [], errs = [];
+  for (const s of data) {
+    try {
+      const st = Object.fromEntries(Object.entries(set[s.und] || {}).filter(([, v]) => v));
+      const r = await E.runOptionIdeas({ und: s.und, day: s.day, lot: s.lot, expiry: s.expiry, fut1: s.fut1, spot1: s.spot1, chain: s.chain, settings: st, live: false, getOpt: async id => s.optC[id] || [] });
+      for (const d of r.ideas) if (on.has(d.key)) for (const t of d.trades) {
+        const qty = t.lot * lots, gross = Math.round((t.exit - t.entry) * qty), c = charges(t.entry * qty, t.exit * qty);
+        rows.push({ day: r.day, und: s.und, idea: d.key, ideaName: d.name, signal: t.signal, option: t.option, expiry: r.expiry, qty, entryTime: t.entryTime, entry: t.entry, exitTime: t.exitTime, exit: t.exit, exitReason: t.why, pct: t.pct, gross, costs: c, net: gross - c, capital: Math.round(t.entry * qty), entryTs: t.entryTs, exitTs: t.exitTs });
+      }
+    } catch (e) { errs.push(`${s.und} ${s.day}: ${e.message}`); }
+  }
+  if (me !== runId) return;
+  last = rows;
+  render(rows, errs, lots);
+}
+function bars(items) {
+  const max = Math.max(1, ...items.map(x => Math.abs(x.v)));
+  return `<div class="bars">${items.map(x => `<div class="bar"><span>${esc(x.k)}${x.sub ? ` <span class="note">${esc(x.sub)}</span>` : ''}</span><div class="track" title="${esc(x.k)}: ${esc(sgn(x.v))}"><div class="fill ${x.v >= 0 ? 'pos' : 'neg'}" style="width:${(Math.abs(x.v) / max * 50).toFixed(2)}%"></div></div><span class="num ${x.v >= 0 ? 'up' : 'dn'}">${esc(sgn(x.v))}</span></div>`).join('')}</div>`;
+}
+function render(rows, errs, lots) {
+  const days = [...new Set(rows.map(r => r.day))].sort();
+  const sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
+  const peakOf = ts => { const ev = ts.flatMap(t => [[t.entryTs, t.capital], [t.exitTs ?? Infinity, -t.capital]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]); let c = 0, p = 0; for (const [, v] of ev) { c += v; p = Math.max(p, c); } return p; };
+  const byDay = days.map(d => { const t = rows.filter(r => r.day === d); return { k: d, v: sum(t, x => x.net), sub: `${t.length} trades · peak ${inr(peakOf(t))}`, peak: peakOf(t) }; });
+  const keys = [...new Set(rows.map(r => r.und + '|' + r.ideaName))];
+  const byIdea = keys.map(k => { const [u, n] = k.split('|'), t = rows.filter(r => r.und === u && r.ideaName === n); return { k: `${u === 'BANKNIFTY' ? 'Bank Nifty' : u === 'NIFTY' ? 'Nifty' : u} · ${n}`, v: sum(t, x => x.net), sub: `${t.filter(x => x.net > 0).length}/${t.length} won` }; }).sort((a, b) => b.v - a.v);
+  const net = sum(rows, x => x.net), won = rows.filter(r => r.net > 0).length;
+  const sessions = [...new Set(data.map(s => s.und + ' ' + s.day))].length;
+  $('status').textContent = `${dataName}: ${sessions} session${sessions === 1 ? '' : 's'} (${[...new Set(data.map(s => s.und))].join(', ')}), ${days[0] || '–'} to ${days.at(-1) || '–'}.`;
+  $('out').innerHTML = `
+    ${errs.length ? `<p class="dn">${errs.map(esc).join('<br>')}</p>` : ''}
+    <div class="kpis">
+      <div class="kpi"><b class="${net >= 0 ? 'up' : 'dn'}">${esc(sgn(net))}</b><span>Net P&amp;L${$('costs').checked ? ' after charges' : ', gross'}</span></div>
+      <div class="kpi"><b>${rows.length}</b><span>Trades, ${won} won (${rows.length ? Math.round(won / rows.length * 100) : 0}%)</span></div>
+      <div class="kpi"><b>${esc(inr(Math.max(0, ...byDay.map(d => d.peak))))}</b><span>Most capital in use at once, ${lots} lot${lots > 1 ? 's' : ''}</span></div>
+      <div class="kpi"><b>${esc(inr(sum(rows, x => x.costs)))}</b><span>Charges</span></div>
+    </div>
+    <h3>Net P&amp;L by day</h3>${bars(byDay)}
+    <h3>Net P&amp;L by idea</h3>${bars(byIdea)}
+    <div class="hrow" style="margin:8px 0 8px"><h3 style="margin:0">Trades</h3><div class="btns"><button id="dlCsv" type="button">Download CSV</button><button id="copyCsv" type="button">Copy CSV</button></div></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Day</th><th>Index</th><th>Idea</th><th>Option</th><th>In</th><th>Out</th><th>Entry</th><th>Exit</th><th>Net</th><th>Why out</th><th>Signal</th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td>${esc(r.day)}</td><td>${esc(r.und)}</td><td>${esc(r.ideaName)}</td><td>${esc(r.option)}</td><td>${esc(r.entryTime)}</td><td>${esc(r.exitTime ?? '')}</td><td class="n">${esc(r.entry)}</td><td class="n">${esc(r.exit)}</td><td class="n ${r.net >= 0 ? 'up' : 'dn'}">${esc(sgn(r.net))}</td><td>${esc(r.exitReason)}</td><td>${esc(r.signal)}</td></tr>`).join('')}
+    </tbody></table></div>`;
+  $('dlCsv').onclick = () => save('trades.csv', csv());
+  $('copyCsv').onclick = () => copy(csv(), 'CSV copied');
+  if (!downloads) $('dlCsv').hidden = true;
+}
+function csv() {
+  const cols = ['day', 'und', 'idea', 'signal', 'option', 'expiry', 'qty', 'entryTime', 'entry', 'exitTime', 'exit', 'exitReason', 'pct', 'gross', 'costs', 'net', 'capital'];
+  const q = v => v == null ? '' : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+  return [cols.join(','), ...(last || []).map(r => cols.map(c => q(r[c])).join(','))].join('\n');
+}
+
+// ---- downloads and copy
+let downloads = null;
+async function save(filename, text) {
+  if (!downloads) return copy(text, 'Downloads are not available here, so it was copied instead');
+  try { await downloads.save({ filename, data: text }); } catch (e) { toast('Not saved: ' + (e?.message || 'declined')); }
+}
+async function copy(text, msg) {
+  try { await navigator.clipboard.writeText(text); toast(msg); } catch { toast('Copy was blocked by the browser'); }
+}
+let cliText = null;
+const cli = async () => cliText ??= await fetch('dhan-option-backtest.mjs').then(r => { if (!r.ok) throw new Error(r.status); return r.text(); });
+$('dlCli').onclick = async () => { try { await save('dhan-option-backtest.mjs', await cli()); } catch { toast('Could not load the backtester file'); } };
+$('copyCli').onclick = async () => { try { await copy(await cli(), 'Backtester code copied: save it as dhan-option-backtest.mjs'); } catch { toast('Could not load the backtester file'); } };
+cli().catch(() => {});
+window.claude?.use?.('downloads').then(d => { downloads = d; if (!d) $('dlCli').textContent = 'Copy backtester (.mjs)'; if ($('dlCsv') && !d) $('dlCsv').hidden = true; }).catch(() => {});
+
+$('file').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  $('status').textContent = `Reading ${f.name}…`;
+  try { setData(JSON.parse(await f.text()), f.name); } catch (err) { $('status').textContent = 'Could not use that file: ' + err.message; }
+};
+$('sample').onclick = async () => {
+  $('sample').disabled = true; $('status').textContent = 'Loading the 17–18 Dec sample…';
+  try {
+    const res = await fetch('sample-data.json'); if (!res.ok) throw new Error('HTTP ' + res.status);
+    const reader = res.body.getReader(), parts = []; let got = 0;
+    for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; $('status').textContent = `Loading the 17–18 Dec sample… ${(got / 1048576).toFixed(1)} MB`; }
+    setData(JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer())), 'Sample, 17–18 Dec');
+  } catch (err) { $('status').textContent = 'Could not load the sample: ' + err.message; }
+  $('sample').disabled = false;
+};
+let t; document.querySelector('.tool .panel').addEventListener('input', e => { if (e.target.id === 'file') return; clearTimeout(t); t = setTimeout(run, 250); });
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

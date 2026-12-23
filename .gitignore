@@ -1,0 +1,15 @@
+# dependencies and builds
+node_modules
+dist
+dist-shadow
+# secrets — never commit
+.env
+.env.*
+!.env.example
+*credentials*
+# runtime data: paper books, market data, caches, logs
+data/
+.dhan-cache/
+portable/site/sample-data.json
+*.log
+*.tmp

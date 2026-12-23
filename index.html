@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mentor Desk — Options Scalping Dashboard</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23338ced'/><path d='M7 22l6-7 5 4 7-10' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo">◆</span> Mentor Desk <span id="greet" class="muted"></span></div>
+    <div class="controls">
+      <div class="seg" id="undSeg"></div>
+      <label class="ctl">TF <select id="tfSel"><option value="1">1m</option><option value="3" selected>3m</option><option value="5">5m</option><option value="15">15m</option></select></label>
+      <label class="ctl">Expiry <select id="expSel"></select></label>
+      <button id="refreshBtn" class="btn" title="Refresh now">↻ Refresh</button>
+      <label class="ctl toggle"><input type="checkbox" id="autoChk" checked /> Auto</label>
+      <span id="statusPill" class="pill">…</span>
+      <span id="livePill" class="pill" title="Live market feed">Feed…</span>
+      <span id="updated" class="muted small"></span>
+      <button id="themeBtn" class="btn ghost" title="Toggle light/dark">◐</button>
+    </div>
+  </header>
+  <nav class="tabs" id="tabs">
+    <button data-tab="dash" class="active">Dashboard</button>
+    <button data-tab="opt">Options &amp; OI</button>
+    <button data-tab="ideas">Option Ideas</button>
+    <button data-tab="movers">Market Movers</button>
+    <button data-tab="pre">Pre-market · BTST · Risk</button>
+    <button data-tab="journal">Journal</button>
+    <button data-tab="book">Playbook</button>
+    <button data-tab="settings">Settings</button>
+  </nav>
+  <div id="banner" class="banner hidden"></div>
+  <main>
+    <section id="tab-dash" class="tab active">
+      <div class="kpis" id="kpis"></div>
+      <div class="grid-dash">
+        <div class="card chart-card">
+          <div class="card-h"><h3 id="chartTitle">Futures</h3>
+            <div class="chart-toggles">
+              <label><input type="checkbox" id="tgSR" checked /> S/R zones</label>
+              <label><input type="checkbox" id="tgGap" checked /> Open gaps</label>
+            </div>
+          </div>
+          <div class="legend" id="legend"></div>
+          <div id="priceChart" class="price-chart"></div>
+          <div class="pane-labels muted small">Panes: price · volume (bright = above threshold) · RSI 14 (80/75/50/40/25/20) · futures OI</div>
+        </div>
+        <div class="side" id="dashSide"></div>
+      </div>
+      <div class="grid-3" id="dashBottom"></div>
+    </section>
+
+    <section id="tab-opt" class="tab">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-h"><h3>Trending OI crossover</h3>
+            <label class="ctl small">Strikes ± <select id="trN"><option>5</option><option selected>7</option><option>10</option></select></label>
+          </div>
+          <div class="legend"><span><i class="sw" style="background:var(--series-1)"></i>Call OI change</span><span><i class="sw" style="background:var(--series-2)"></i>Put OI change</span><span class="muted" id="trMeta"></span></div>
+          <div id="trendChart" class="line-chart"></div>
+          <div id="trendChecks"></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3>ATM Straddle (5m)</h3><span class="muted small" id="strMeta"></span></div>
+          <div class="legend"><span><i class="sw" style="background:var(--series-1)"></i>CE</span><span><i class="sw" style="background:var(--series-1);opacity:.5"></i>CE VWAP</span><span><i class="sw" style="background:var(--series-2)"></i>PE</span><span><i class="sw" style="background:var(--series-2);opacity:.5"></i>PE VWAP</span><span><i class="sw" style="background:var(--series-3)"></i>Combined</span></div>
+          <div id="straddleChart" class="line-chart"></div>
+          <div id="straddleRead"></div>
+        </div>
+      </div>
+      <div class="grid-3" id="optCards"></div>
+      <div class="card">
+        <div class="card-h"><h3>Option chain · OI spurts &amp; quadrants</h3>
+          <label class="ctl small">Strikes ± <select id="chainN"><option>5</option><option selected>8</option><option>12</option></select></label>
+        </div>
+        <div class="table-wrap" id="chainTable"></div>
+      </div>
+    </section>
+
+    <section id="tab-ideas" class="tab"><div id="ideas"></div></section>
+
+    <section id="tab-movers" class="tab">
+      <div class="card">
+        <div class="card-h"><h3>Market Movers — F&amp;O stocks</h3>
+          <div class="row gap">
+            <div class="seg small" id="mvFilter"></div>
+            <button class="btn" id="mvScan">Scan now</button>
+          </div>
+        </div>
+        <p class="muted small">Rule: ≥ 8-day high + Open=Low + Long Build-up → high-probability long (1–2%). ≥ 8-day low + Open=High + Short Build-up → high-probability short. Enter only after price crosses VWAP.</p>
+        <div id="mvStatus" class="muted small"></div>
+        <div class="table-wrap" id="mvTable"></div>
+      </div>
+    </section>
+
+    <section id="tab-pre" class="tab"><div class="grid-2" id="preGrid"></div></section>
+    <section id="tab-journal" class="tab"><div id="journal"></div></section>
+    <section id="tab-book" class="tab"><div class="book" id="book"></div></section>
+    <section id="tab-settings" class="tab"><div id="settings"></div></section>
+  </main>
+  <footer class="muted small">Educational tool built from the 10th Mentoring Program material. Not investment advice — every signal needs your own confirmation.</footer>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
